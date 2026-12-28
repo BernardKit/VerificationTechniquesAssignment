@@ -31,6 +31,10 @@ property good behaviour {
 property foreach target (UserInfo u) good behaviour {
 ((not [before UserInfo.withdrawFrom]) until [before UserInfo.makeEnabled]) and (globally ([before UserInfo.makeDisabled] implies next((not [before UserInfo.withdrawFrom]) until [before UserInfo.makeEnabled])))
 }
+
+//property foreach target (UserInfo u) good behaviour {
+//((not [before UserInfo.withdrawFrom]) until [before UserInfo.makeEnabled]) and (globally ([before UserInfo.makeDisabled] implies next((not [before UserInfo.withdrawFrom]) until [before UserInfo.makeEnabled])))
+//}
   
 // P10
 // Logging can only be made to an active session (i.e. between openSession and closeSession).
