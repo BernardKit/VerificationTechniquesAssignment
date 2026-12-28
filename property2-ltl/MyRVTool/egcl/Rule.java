@@ -141,8 +141,11 @@ public class Rule {
 			}
 		}
 
-		aspectJrules.addAfterAJRule(result);
+		if (event.isBefore())
+			aspectJrules.addBeforeAJRule(result);
+		else
+			aspectJrules.addAfterAJRule(result);
 
-	}
+			}
 
 }
