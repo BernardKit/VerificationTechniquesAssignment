@@ -120,7 +120,7 @@ after (UserInfo u, String account_number, double amount): call(* UserInfo.withdr
    !cflow(adviceexecution())  &&
    !cflowbelow(adviceexecution())  {
     if (TimerManager.currentTimeMillis() - sinceLastWithdrawal.computeIfAbsent(u, (k) -> 0l) < 15*1000) {
-sinceLastWithdrawal.put(u,TimerManager.currentTimeMillis());Assertion.alert("P2B violated");}
+sinceLastWithdrawal.put(u,TimerManager.currentTimeMillis());Assertion.alert("P3A violated");}
   }
 
 

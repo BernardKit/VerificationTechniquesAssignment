@@ -5,7 +5,7 @@ import timers.TimerManager;
 
 public class Scenarios {
 
-	private static Integer SCENARIO_COUNT = 32;
+	private static Integer SCENARIO_COUNT = 37;
 
 	static TransactionSystem transactionsystem = new TransactionSystem();
 
@@ -17,11 +17,19 @@ public class Scenarios {
 		Integer sid, sid1, sid2, sid_receiver;
 
 		if (n > 0 && n <= SCENARIO_COUNT) {
-			Integer prop = (n + 1) / 2;
-
+			String prop = (n <= 32) ? String.valueOf((n + 1) / 2) : "3A (withdrawal cooldown)";
+			boolean violates;
+			
+			if(n <= 32) {
+				violates = n % 2 == 1;
+			} 
+			else{
+				violates = java.util.List.of(34,36).contains(n);
+			}
+			
 			System.out.println("\nRunning scenario " + n + ".");
-			System.out
-					.println("This scenario should " + ((n % 2 == 1) ? "" : "not ") + "violate property " + prop + ".");
+    		System.out.println("This scenario should " + (violates ? "" : "not ") + "violate property " + prop + ".");
+
 		}
 		switch (n) {
 		// PROPERTY 1: Only users based in Argentina can be Gold users.
@@ -597,6 +605,112 @@ public class Scenarios {
 			frontend.USER_logout(uid, sid1);
 			break;
 
+		case 33: // expected non-violation; normal working order
+
+			frontend.ADMIN_initialise();
+			uid = frontend.ADMIN_createUser("Winston", "Airstrip-1");
+			frontend.ADMIN_enableUser(uid);
+			sid = frontend.USER_login(uid);
+
+			account_number = frontend.USER_requestAccount(uid, sid);
+			frontend.ADMIN_approveOpenAccount(uid, account_number);
+
+			frontend.USER_depositFromExternal(uid, sid, account_number, 500.00);
+			frontend.USER_payToExternal(uid, sid, account_number, 100.00);
+
+			break;
+
+		case 34: // expected violation as only 5 seconds has passed from the previous withdrawal; 
+
+			frontend.ADMIN_initialise();
+			uid = frontend.ADMIN_createUser("Winston", "Airstrip-1");
+			frontend.ADMIN_enableUser(uid);
+			sid = frontend.USER_login(uid);
+
+			account_number = frontend.USER_requestAccount(uid, sid);
+			frontend.ADMIN_approveOpenAccount(uid, account_number);
+
+			frontend.USER_depositFromExternal(uid, sid, account_number, 500.00);
+			frontend.USER_payToExternal(uid, sid, account_number, 100.00);
+
+			TimerManager.fastForward(5 * 1000l);
+    		System.out.println("Time is fast-forwarded by 5 seconds");
+
+			frontend.USER_payToExternal(uid, sid, account_number, 100.00);
+
+			break;
+
+		case 35: //non violation expected as 16 seconds pass after the second attempt
+			frontend.ADMIN_initialise();
+			uid = frontend.ADMIN_createUser("Winston", "Airstrip-1");
+			frontend.ADMIN_enableUser(uid);
+			sid = frontend.USER_login(uid);
+
+			account_number = frontend.USER_requestAccount(uid, sid);
+			frontend.ADMIN_approveOpenAccount(uid, account_number);
+
+			frontend.USER_depositFromExternal(uid, sid, account_number, 500.00);
+			frontend.USER_payToExternal(uid, sid, account_number, 100.00);
+
+			TimerManager.fastForward(5 * 1000l);
+    		System.out.println("Time is fast-forwarded by 5 seconds");
+
+			frontend.USER_payToExternal(uid, sid, account_number, 100.00);
+
+			TimerManager.fastForward(16 * 1000l);
+    		System.out.println("Time is fast-forwarded by 16 seconds");
+
+			frontend.USER_payToExternal(uid, sid, account_number, 100.00);
+
+			break;	
+
+		case 36: // expected 2 violations as only 5 seconds has passed from the previous withdrawal
+				//  and timer resets so 10 seconds since the last attempt; 
+
+			frontend.ADMIN_initialise();
+			uid = frontend.ADMIN_createUser("Winston", "Airstrip-1");
+			frontend.ADMIN_enableUser(uid);
+			sid = frontend.USER_login(uid);
+
+			account_number = frontend.USER_requestAccount(uid, sid);
+			frontend.ADMIN_approveOpenAccount(uid, account_number);
+
+			frontend.USER_depositFromExternal(uid, sid, account_number, 500.00);
+			frontend.USER_payToExternal(uid, sid, account_number, 100.00);
+
+			TimerManager.fastForward(5 * 1000l);
+    		System.out.println("Time is fast-forwarded by 5 seconds");
+
+			frontend.USER_payToExternal(uid, sid, account_number, 100.00);
+
+			TimerManager.fastForward(11 * 1000l);
+    		System.out.println("Time is fast-forwarded by 11 seconds");
+
+			frontend.USER_payToExternal(uid, sid, account_number, 100.00);
+
+			break;
+
+		case 37: // expected non violation - boundary test 
+
+			frontend.ADMIN_initialise();
+			uid = frontend.ADMIN_createUser("Winston", "Airstrip-1");
+			frontend.ADMIN_enableUser(uid);
+			sid = frontend.USER_login(uid);
+
+			account_number = frontend.USER_requestAccount(uid, sid);
+			frontend.ADMIN_approveOpenAccount(uid, account_number);
+
+			frontend.USER_depositFromExternal(uid, sid, account_number, 500.00);
+			frontend.USER_payToExternal(uid, sid, account_number, 100.00);
+
+			TimerManager.fastForward(15 * 1000l);
+    		System.out.println("Time is fast-forwarded by 15 seconds");
+
+			frontend.USER_payToExternal(uid, sid, account_number, 100.00);
+
+			break;
+
+		
 		default:
 			System.out.println("Requested scenario " + n.toString() + " which is not defined.");
 		}
