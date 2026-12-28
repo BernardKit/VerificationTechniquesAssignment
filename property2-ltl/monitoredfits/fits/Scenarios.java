@@ -4,7 +4,7 @@ import rv.Verification;
 
 public class Scenarios {
 
-	private static Integer SCENARIO_COUNT = 32;
+	private static Integer SCENARIO_COUNT = 36;
 
 	static TransactionSystem transactionsystem = new TransactionSystem();
 
@@ -16,11 +16,21 @@ public class Scenarios {
 		Integer sid, sid1, sid2, sid_receiver;
 
 		if (n > 0 && n <= SCENARIO_COUNT) {
-			Integer prop = (n + 1) / 2;
-
+			//Integer prop = (n + 1) / 2;
+			//added/ changed by me
+			String prop = (n <= 32) ? String.valueOf((n + 1) / 2) : "2A (frozen users)";
+			boolean violates;
+			
+			if(n <= 32) {
+				violates = n % 2 == 1;
+			} 
+			else{
+				violates = java.util.List.of(34).contains(n);
+			}
+			
 			System.out.println("\nRunning scenario " + n + ".");
-			System.out
-					.println("This scenario should " + ((n % 2 == 1) ? "" : "not ") + "violate property " + prop + ".");
+    		System.out.println("This scenario should " + (violates ? "" : "not ") + "violate property " + prop + ".");
+
 		}
 		switch (n) {
 		// PROPERTY 1: Only users based in Argentina can be Gold users.
@@ -560,6 +570,74 @@ public class Scenarios {
 			// - first session is closed
 			System.out.println("Time is fast-forwarded by 00h02m00s");
 			frontend.USER_logout(uid, sid1);
+			break;
+
+			
+		//traces written by me to test the frozen scenario
+		case 33: //tests normal activity
+			frontend.ADMIN_initialise();
+			uid = frontend.ADMIN_createUser("Winston", "Airstrip-1");
+			frontend.ADMIN_enableUser(uid);
+			sid = frontend.USER_login(uid);
+
+			account_number = frontend.USER_requestAccount(uid, sid);
+			frontend.ADMIN_approveOpenAccount(uid, account_number);
+
+			frontend.USER_depositFromExternal(uid, sid, account_number, 500.00);
+			frontend.USER_payToExternal(uid, sid, account_number, 100.00);
+
+			break;
+
+		case 34: //testing violation when user is frozen and trys to pay
+			frontend.ADMIN_initialise();
+			uid = frontend.ADMIN_createUser("Winston", "Airstrip-1");
+			frontend.ADMIN_enableUser(uid);
+			sid = frontend.USER_login(uid);
+
+			account_number = frontend.USER_requestAccount(uid, sid);
+			frontend.ADMIN_approveOpenAccount(uid, account_number);
+
+			frontend.USER_depositFromExternal(uid, sid, account_number, 500.00);
+
+			frontend.USER_freezeUser(uid,sid);
+			frontend.USER_payToExternal(uid, sid, account_number, 100.00);
+	
+			break;
+		
+		case 35: //testing non violation when user goes to frozen and then back to normal
+			frontend.ADMIN_initialise();
+			uid = frontend.ADMIN_createUser("Winston", "Airstrip-1");
+			frontend.ADMIN_enableUser(uid);
+			sid = frontend.USER_login(uid);
+
+			account_number = frontend.USER_requestAccount(uid, sid);
+			frontend.ADMIN_approveOpenAccount(uid, account_number);
+
+			frontend.USER_depositFromExternal(uid, sid, account_number, 500.00);
+
+			frontend.USER_freezeUser(uid,sid);
+			
+			frontend.ADMIN_enableUser(uid);
+
+			frontend.USER_payToExternal(uid, sid, account_number, 100.00);
+
+			break;
+
+
+		case 36: //testing non violation when user is frozen and trys to deposit
+			frontend.ADMIN_initialise();
+			uid = frontend.ADMIN_createUser("Winston", "Airstrip-1");
+			frontend.ADMIN_enableUser(uid);
+			sid = frontend.USER_login(uid);
+
+			account_number = frontend.USER_requestAccount(uid, sid);
+			frontend.ADMIN_approveOpenAccount(uid, account_number);
+
+			frontend.USER_depositFromExternal(uid, sid, account_number, 500.00);
+
+			frontend.USER_freezeUser(uid,sid);
+			frontend.USER_depositFromExternal(uid, sid, account_number, 200.00);
+			
 			break;
 
 		default:
