@@ -1,16 +1,15 @@
 
 package rv;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-
+import java.util.ArrayList;
+import timers.*;
 import assertion.Assertion;
 import fits.BackEnd;
+import fits.BankAccount;
 import fits.FrontEnd;
 import fits.UserInfo;
 import fits.UserSession;
-import timers.Timer;
-import timers.TimerManager;
 
 
 
@@ -20,6 +19,7 @@ static void setupVerification() {
 initialiseisBlacklisted();initialisejustWhitelisted();initialisesinceWhitelisted();
 initialiseaccountCreationTimes();
 initialisesinceLastActivity();
+initialisesinceLastWithdrawal();
 }
 
 static HashMap<UserInfo, Boolean> isBlacklisted = new HashMap<UserInfo, Boolean>();
@@ -45,36 +45,10 @@ static void initialisesinceLastActivity(){sinceLastActivity= new HashMap<UserSes
 
 
 
-before (UserSession s): call(* UserSession.log(..)) &&
-    target(s) &&
-   !(adviceexecution())  &&
-   !cflow(adviceexecution())  &&
-   !cflowbelow(adviceexecution())  {
-sinceLastActivity.computeIfAbsent(s, (k) -> new Timer("sinceLastActivity",15*60*1000l)).reset();}
+static HashMap<UserInfo, Long> sinceLastWithdrawal = new HashMap<UserInfo, Long>();
+static void initialisesinceLastWithdrawal(){sinceLastWithdrawal= new HashMap<UserInfo, Long>(); }
 
 
-before (UserSession s): call(* UserSession.closeSession(..)) &&
-    args() &&
-    target(s) &&
-   !(adviceexecution())  &&
-   !cflow(adviceexecution())  &&
-   !cflowbelow(adviceexecution())  {
-sinceLastActivity.computeIfAbsent(s, (k) -> new Timer("sinceLastActivity",15*60*1000l)).disable();}
-
-
-before (): call(* BackEnd.initialise(..)) &&
-   !(adviceexecution())  &&
-   !cflow(adviceexecution())  &&
-   !cflowbelow(adviceexecution())  {
-    if (true) { Verification.initialisedTime = TimerManager.currentTimeMillis(); }
-  }
-
-before (): call(* UserInfo.openSession(..)) &&
-   !(adviceexecution())  &&
-   !cflow(adviceexecution())  &&
-   !cflowbelow(adviceexecution())  {
-    if (TimerManager.currentTimeMillis() - Verification.initialisedTime < 10*1000) { Assertion.alert("P11 violated"); }
-  }
 
 after (UserInfo u): call(* UserInfo.makeBlacklisted(..)) &&
     target(u) &&
@@ -121,6 +95,59 @@ after (UserSession s): call(* UserSession.openSession(..)) &&
    !cflowbelow(adviceexecution())  {
 sinceLastActivity.computeIfAbsent(s, (k) -> new Timer("sinceLastActivity",15*60*1000l)).enable(); sinceLastActivity.computeIfAbsent(s, (k) -> new Timer("sinceLastActivity",15*60*1000l)).reset();}
 
+
+before (UserSession s): call(* UserSession.log(..)) &&
+    target(s) &&
+   !(adviceexecution())  &&
+   !cflow(adviceexecution())  &&
+   !cflowbelow(adviceexecution())  {
+sinceLastActivity.computeIfAbsent(s, (k) -> new Timer("sinceLastActivity",15*60*1000l)).reset();}
+
+
+before (UserSession s): call(* UserSession.closeSession(..)) &&
+    args() &&
+    target(s) &&
+   !(adviceexecution())  &&
+   !cflow(adviceexecution())  &&
+   !cflowbelow(adviceexecution())  {
+sinceLastActivity.computeIfAbsent(s, (k) -> new Timer("sinceLastActivity",15*60*1000l)).disable();}
+
+
+after (UserInfo u, String account_number, double amount): call(* UserInfo.withdrawFrom(..)) &&
+    args(account_number, amount) &&
+    target(u) &&
+   !(adviceexecution())  &&
+   !cflow(adviceexecution())  &&
+   !cflowbelow(adviceexecution())  {
+    if (TimerManager.currentTimeMillis() - sinceLastWithdrawal.computeIfAbsent(u, (k) -> 0l) < 15*1000) {
+sinceLastWithdrawal.put(u,TimerManager.currentTimeMillis());Assertion.alert("P2B violated");}
+  }
+
+
+after (UserInfo u, String account_number, double amount): call(* UserInfo.withdrawFrom(..)) &&
+    args(account_number, amount) &&
+    target(u) &&
+   !(adviceexecution())  &&
+   !cflow(adviceexecution())  &&
+   !cflowbelow(adviceexecution())  {
+    if (TimerManager.currentTimeMillis() - sinceLastWithdrawal.computeIfAbsent(u, (k) -> 0l) >= 15*1000) {
+sinceLastWithdrawal.put(u,TimerManager.currentTimeMillis());}
+  }
+
+
+before (): call(* BackEnd.initialise(..)) &&
+   !(adviceexecution())  &&
+   !cflow(adviceexecution())  &&
+   !cflowbelow(adviceexecution())  {
+    if (true) { Verification.initialisedTime = TimerManager.currentTimeMillis(); }
+  }
+
+before (): call(* UserInfo.openSession(..)) &&
+   !(adviceexecution())  &&
+   !cflow(adviceexecution())  &&
+   !cflowbelow(adviceexecution())  {
+    if (TimerManager.currentTimeMillis() - Verification.initialisedTime < 10*1000) { Assertion.alert("P11 violated"); }
+  }
 
 after (): call(* BackEnd.initialise(..)) &&
    !(adviceexecution())  &&
